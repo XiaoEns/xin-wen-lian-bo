@@ -12,10 +12,7 @@ const MAX_ITEMS = 10;                     // 保留最近 N 天的条目
 // ==============================================
 
 /**
- * 扫描 news 目录，返回按日期降序排列的 { date, filePath } 列表。
- * 兼容两种结构：
- *   1. news/20261205/xxx.md  （日期目录）
- *   2. news/20261205.md      （扁平文件）
+ * 扫描按年份归档的 news 目录，返回按日期降序排列的 { date, filePath } 列表。
  */
 function collectNewsFiles() {
   if (!fs.existsSync(NEWS_DIR)) {
@@ -27,22 +24,17 @@ function collectNewsFiles() {
   const result = [];
 
   for (const entry of entries) {
-    const fullPath = path.join(NEWS_DIR, entry.name);
-    const dateMatch = entry.name.match(/^(\d{8})/); // 匹配 YYYYMMDD
-    if (!dateMatch) continue;
-    const dateStr = dateMatch[1];
+    if (!entry.isDirectory() || !/^\d{4}$/.test(entry.name)) continue;
 
-    if (entry.isDirectory()) {
-      // 在日期目录下查找 .md 文件（取第一个）
-      const subFiles = fs.readdirSync(fullPath).filter(f => f.endsWith('.md'));
-      if (subFiles.length === 0) continue;
+    const yearPath = path.join(NEWS_DIR, entry.name);
+    for (const file of fs.readdirSync(yearPath, { withFileTypes: true })) {
+      const dateMatch = file.name.match(/^(\d{8})\.md$/);
+      if (!file.isFile() || !dateMatch || dateMatch[1].slice(0, 4) !== entry.name) continue;
+
       result.push({
-        date: dateStr,
-        filePath: path.join(fullPath, subFiles[0]),
+        date: dateMatch[1],
+        filePath: path.join(yearPath, file.name),
       });
-    } else if (entry.isFile() && entry.name.endsWith('.md')) {
-      // 直接是 news/20261205.md
-      result.push({ date: dateStr, filePath: fullPath });
     }
   }
 
@@ -106,8 +98,7 @@ function buildItemXml(dateStr, markdown) {
   const htmlContent = marked.parse(markdown); // Markdown -> HTML
   const pubDate = toRfc822(dateStr);
 
-  // 条目的链接：指向仓库中该日期的目录或文件（用户可自行调整）
-  const itemLink = `https://github.com/XiaoEns/xin-wen-lian-bo/tree/master/news/${dateStr}`;
+  const itemLink = `https://github.com/XiaoEns/xin-wen-lian-bo/blob/master/news/${dateStr.slice(0, 4)}/${dateStr}.md`;
 
   // description 放一个简单摘要，提升兼容性；全文放在 content:encoded
   const summary = htmlContent.replace(/<[^>]+>/g, '').slice(0, 200) + '…';

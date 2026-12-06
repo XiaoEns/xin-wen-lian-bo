@@ -2,7 +2,7 @@ import fetch from './fetch.js';
 import jsdom from 'jsdom';
 const { JSDOM } = jsdom;
 import fs from 'fs';
-import path, { resolve } from 'path';
+import path from 'path';
 
 import { fileURLToPath } from "url";
 // const __filename = fileURLToPath(import.meta.url);
@@ -21,16 +21,13 @@ const getDate = () => {
 const DATE = getDate();
 // /news 目录
 const NEWS_PATH = path.join(__dirname, 'news');
-// /news/xxxxxxxx.md 文件
-const NEWS_MD_PATH = path.join(NEWS_PATH, DATE + '.md');
-// /README.md 文件
-const README_PATH = path.join(__dirname, 'README.md');
+// /news/yyyy/yyyyMMdd.md 文件
+const NEWS_MD_PATH = path.join(NEWS_PATH, DATE.slice(0, 4), DATE + '.md');
 // /news/catalogue.json 文件
 const CATALOGUE_JSON_PATH = path.join(NEWS_PATH, 'catalogue.json');
 // 打印调试信息
 console.log('DATE:', DATE);
 console.log('NEWS_PATH:', NEWS_PATH);
-console.log('README_PATH:', README_PATH);
 console.log('CATALOGUE_JSON_PATH:', CATALOGUE_JSON_PATH);
 
 /**
@@ -144,29 +141,19 @@ const newsToMarkdown = ({ date, abstract, news, links }) => {
 
 const saveTextToFile = async (savePath, text) => {
 	// 输出到文件
+	await fs.promises.mkdir(path.dirname(savePath), { recursive: true });
 	await writeFile(savePath, text);
 }
 
-const updateCatalogue = async ({ catalogueJsonPath, readmeMdPath, date, abstract }) => {
-	// 更新 catalogue.json
-	await readFile(catalogueJsonPath).then(async data => {
-		data = data.toString();
-		let catalogueJson = JSON.parse(data || '[]');
-		catalogueJson.unshift({
-			date,
-			abstract,
-		});
-		let textJson = JSON.stringify(catalogueJson);
-		await writeFile(catalogueJsonPath, textJson);
-	});
+const updateCatalogue = async ({ catalogueJsonPath, date, abstract }) => {
+	const data = await readFile(catalogueJsonPath);
+	const catalogueJson = JSON.parse(data.toString() || '[]');
+	const updatedCatalogue = [
+		{ date, abstract },
+		...catalogueJson.filter(entry => entry.date !== date),
+	];
+	await writeFile(catalogueJsonPath, JSON.stringify(updatedCatalogue));
 	console.log('更新 catalogue.json 完成');
-	// 更新 README.md
-	await readFile(readmeMdPath).then(async data => {
-		data = data.toString();
-		let text = data.replace('<!-- INSERT -->', `<!-- INSERT -->\n- [${date}](./news/${date}.md)`)
-		await writeFile(readmeMdPath, text);
-	});
-	console.log('更新 README.md 完成');
 }
 
 const newsList = await getNewsList(DATE);
@@ -181,7 +168,6 @@ const md = newsToMarkdown({
 await saveTextToFile(NEWS_MD_PATH, md);
 await updateCatalogue({ 
 	catalogueJsonPath: CATALOGUE_JSON_PATH,
-	readmeMdPath: README_PATH,
 	date: DATE,
 	abstract: abstract
 });
