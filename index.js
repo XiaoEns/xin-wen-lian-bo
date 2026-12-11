@@ -118,8 +118,12 @@ const getAbstract = async (link) => {
   }
 
   const abstract = abstractEl.innerHTML
-    .replaceAll("；", "；\n\n")
-    .replaceAll("。", "。\n\n");
+    .replace("：", "：\n\n")                 // 将第一个 : 替换为 /n
+    .replace(/(（\d+）|\(\d+\))/g, "\n\n$1") // 匹配 （数字），并在它们前面加上双换行
+    .replaceAll("；", "；\n")                // 处理 ；，在后面添加 \n
+    .replaceAll("。", "。\n")                // 处理 。，在后面添加 \n
+    .replace(/\n{3,}/g, "\n\n")              // 处理多余空行，防止连续多个换行出现
+    .trim();
   console.log("成功获取新闻简介");
   return abstract;
 };
