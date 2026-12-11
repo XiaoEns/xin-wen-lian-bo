@@ -13,11 +13,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * @returns 当前日期, 格式如: 20220929
  */
 const getDate = () => {
-  const add0 = (num) => (num < 10 ? "0" + num : num);
-  const date = new Date();
-  return (
-    "" + date.getFullYear() + add0(date.getMonth() + 1) + add0(date.getDate())
-  );
+  const now = new Date();
+  // 使用 en-CA 格式，它的日期格式刚好是 YYYY-MM-DD
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
+  // 把 2026-12-11 替换成 20261211
+  return formatter.format(now).replaceAll("-", "");
 };
 // 当前日期
 const DATE = getDate();
