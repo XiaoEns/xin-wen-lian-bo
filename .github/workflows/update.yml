@@ -3,7 +3,7 @@ name: Update today xin wen lian bo
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 22 * * *'
+    - cron: '33 22 * * *'
       timezone: "Asia/Shanghai"
 
 jobs:
