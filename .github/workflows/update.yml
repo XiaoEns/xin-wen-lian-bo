@@ -3,8 +3,8 @@ name: Update today xin wen lian bo
 on:
   workflow_dispatch:
   schedule:
-    # 东八区 (UTC+8)
-    - cron: '10 12 * * *'
+    - cron: '0 22 * * *'
+      timezone: "Asia/Shanghai"
 
 jobs:
   update:
