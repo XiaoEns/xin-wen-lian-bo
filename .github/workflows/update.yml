@@ -2,9 +2,9 @@ name: Update today xin wen lian bo
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '30 0 * * *'
-      timezone: "Asia/Shanghai"
+  # schedule:
+  #   - cron: '30 0 * * *'
+  #     timezone: "Asia/Shanghai"
 
 jobs:
   update:
